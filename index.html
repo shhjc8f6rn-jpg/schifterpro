@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17384b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SchifterPro">
+<link rel="manifest" href="manifest.webmanifest">
+<title>SchifterPro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#172b3a;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#17384b;color:white;padding:calc(22px + env(safe-area-inset-top)) 18px 22px}h1{margin:0;font-size:32px}header p{margin:4px 0 0;color:#d9e8ef}
+main{max-width:720px;margin:auto;padding:12px 14px 40px}.card{background:white;border:1px solid #dce5ea;border-radius:16px;padding:17px;margin:12px 0}
+h2{font-size:19px;margin:0 0 14px}.fields,.outputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:#526773;font-size:13px;font-weight:700;margin-bottom:6px}
+input,select{width:100%;min-height:52px;padding:12px;border:1px solid #b9c9d2;border-radius:11px;background:white;color:#172b3a;font-size:18px;touch-action:manipulation}
+input:focus,select:focus{outline:2px solid #6bb2c8;border-color:#176b87}
+.out{background:#edf4f6;padding:13px;border-radius:12px;min-width:0}.out span{display:block;color:#60717d;font-size:12px;font-weight:700}.out b{font-size:25px;overflow-wrap:anywhere}
+.note{background:#fff5d9;border:1px solid #ead69d;border-radius:10px;padding:12px;font-size:14px;margin-top:12px}
+button{border:0;border-radius:11px;padding:14px;background:#176b87;color:white;font-size:16px;font-weight:700;min-height:48px;touch-action:manipulation}
+button.secondary{background:#526773}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+small{color:#60717d}
+@media(max-width:430px){.fields,.outputs{grid-template-columns:1fr 1fr}.card{padding:14px}.out b{font-size:22px}}
+</style>
+</head>
+<body>
+<header><h1>SchifterPro</h1><p>Fensterbank-Schifter · Formatkreissäge</p></header>
+<main>
+<section class="card">
+<h2>Maße und Winkel</h2>
+<div class="fields">
+<div><label for="corner">Eckwinkel (°)</label><input id="corner" type="number" inputmode="decimal" step="any" value="90"></div>
+<div><label for="slope">Neigung quer zur Tiefe (°)</label><input id="slope" type="number" inputmode="decimal" step="any" value="24.82"></div>
+<div><label for="depth">Fensterbanktiefe (mm)</label><input id="depth" type="number" inputmode="decimal" step="any" value="441"></div>
+<div><label for="type">Eckart</label><select id="type"><option value="inside">Innenecke</option><option value="outside">Außenecke</option></select></div>
+</div>
+</section>
+<section class="card">
+<h2>Berechnete Modellwerte</h2>
+<div class="outputs">
+<div class="out"><span>Anschlagwinkel</span><b id="miter">42,23°</b></div>
+<div class="out"><span>Sägeblattneigung</span><b id="blade">18,11°</b></div>
+<div class="out"><span>Blatt zum Tisch</span><b id="table">71,89°</b></div>
+<div class="out"><span>Höhendifferenz</span><b id="rise">203,96 mm</b></div>
+</div>
+<div id="status" class="note">Modellwerte für eine symmetrische Ecke. Noch keine geprüfte Maschineneinstellung.</div>
+</section>
+<section class="card">
+<h2>Aktionen</h2>
+<div class="actions"><button id="copy">Werte kopieren</button><button id="reset" class="secondary">Beispiel laden</button></div>
+<p id="message" aria-live="polite"><small>Werte ändern: Ergebnisse aktualisieren sich automatisch.</small></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=x=>x.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){
+ const A=$('corner').valueAsNumber,S=$('slope').valueAsNumber,D=$('depth').valueAsNumber;
+ if(!Number.isFinite(A)||!Number.isFinite(S)||!Number.isFinite(D)||A<=0||A>=180||S<0||S>=90||D<=0){
+ $('status').textContent='Bitte gültige Werte eingeben: Eckwinkel 0–180°, Neigung 0–90°, Tiefe größer 0.';return;
+ }
+ const r=Math.PI/180;
+ const m=Math.atan(Math.cos(S*r)*Math.tan(A/2*r))/r;
+ const b=Math.atan(Math.tan(S*r)*Math.sin(A/2*r))/r;
+ const h=D*Math.tan(S*r);
+ $('miter').textContent=fmt(m)+'°';$('blade').textContent=fmt(b)+'°';$('table').textContent=fmt(90-b)+'°';$('rise').textContent=fmt(h)+' mm';
+ $('status').textContent=$('type').value==='inside'?'Modellwert für symmetrische Innenecke. Noch keine geprüfte Maschineneinstellung.':'Außenecke gewählt: Formel ist hierfür nicht validiert; Werte nur als Vergleich ansehen.';
+}
+['corner','slope','depth','type'].forEach(id=>$(id).addEventListener('input',calc));
+$('reset').addEventListener('click',()=>{$('corner').value=90;$('slope').value=24.82;$('depth').value=441;$('type').value='inside';calc()});
+$('copy').addEventListener('click',async()=>{let t=`SchifterPro\nEckwinkel ${$('corner').value}°\nNeigung ${$('slope').value}°\nTiefe ${$('depth').value} mm\nAnschlag-Modell ${$('miter').textContent}\nBlattneigung-Modell ${$('blade').textContent}`;try{await navigator.clipboard.writeText(t);$('message').textContent='Werte kopiert.'}catch(e){$('message').textContent=t}});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+calc();
+</script>
+</body></html>

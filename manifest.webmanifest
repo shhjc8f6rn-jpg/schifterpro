@@ -1,0 +1,9 @@
+{
+  "name": "SchifterPro – Fensterbank-Schifter",
+  "short_name": "SchifterPro",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f7",
+  "theme_color": "#17384b",
+  "description": "Winkelrechner für Fensterbank-Eckverbindungen an der Formatkreissäge."
+}
